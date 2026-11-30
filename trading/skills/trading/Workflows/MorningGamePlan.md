@@ -72,12 +72,14 @@ session.**
 1. **RVOL gate (hard).** Premarket RVOL ≥ 2.0, measured against the same time of day over
    20 sessions, with half-days removed. Mega-caps (over $500B): RVOL ≥ 1.5 **and** news about that company.
    Compute it: `tradekit rvol <TICKERS> --gate` (or `tradekit scan --min-rvol 2`). Never estimate it.
+   `scan --min-rvol 2` drops mega-caps at 1.5–2.0: check those with `tradekit rvol <MEGACAPS> --min 1.5`.
 2. **Gap (rank).** Rank the names that pass by gap size. A gap without volume is not in play.
    WARNING: a thin-volume gap invites painted prints, spoofing and stop runs. Do not card it.
 3. **Catalyst (confirm).** A catalyst explains the volume. It never replaces the volume.
 
 The gate is AND, never OR. Fewer than 2 names pass → `★ Thesis: WAIT — <n> screened, none in play`.
 Do not fill card slots with familiar names. Re-check at 08:45 CT: a card under RVOL 1.5 goes DORMANT.
+1.5 is a retention floor, lower than the 2.0 admission bar on purpose: it stops a card flipping on noise.
 Put the RVOL value on every card's stats row and log the screen in the appendix.
 
 **Why (2026-11-30):** the plan picked five large-caps on story and gap. Four of the five failed the
