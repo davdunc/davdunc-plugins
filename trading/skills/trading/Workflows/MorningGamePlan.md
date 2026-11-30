@@ -67,8 +67,25 @@ session.**
 
 ### Watchlist admission — the premarket movement gate
 
-**If a name is not MOVING premarket, it comes OFF the active list.** In-play means
-premarket movement, RVOL, or a live catalyst. **Dead-flat premarket = DORMANT, not listed.**
+**Volume first, then the gap, then the catalyst (operator rule 2026-11-30).** Screen in this order:
+
+1. **RVOL gate (hard).** Premarket RVOL ≥ 2.0, measured against the same time of day over
+   20 sessions, with half-days removed. Mega-caps (over $500B): RVOL ≥ 1.5 **and** news about that company.
+   Compute it: `tradekit rvol <TICKERS> --gate` (or `tradekit scan --min-rvol 2`). Never estimate it.
+   `scan --min-rvol 2` drops mega-caps at 1.5–2.0: check those with `tradekit rvol <MEGACAPS> --min 1.5`.
+2. **Gap (rank).** Rank the names that pass by gap size. A gap without volume is not in play.
+   WARNING: a thin-volume gap invites painted prints, spoofing and stop runs. Do not card it.
+3. **Catalyst (confirm).** A catalyst explains the volume. It never replaces the volume.
+
+The gate is AND, never OR. Fewer than 2 names pass → `★ Thesis: WAIT — <n> screened, none in play`.
+Do not fill card slots with familiar names. Re-check at 08:45 CT: a card under RVOL 1.5 goes DORMANT.
+1.5 is a retention floor, lower than the 2.0 admission bar on purpose: it stops a card flipping on noise.
+Put the RVOL value on every card's stats row and log the screen in the appendix.
+
+**Why (2026-11-30):** the plan picked five large-caps on story and gap. Four of the five failed the
+gate before the open. A prior-day comparison against the post-Thanksgiving half-day hid the low volume.
+
+**If a name is not MOVING premarket, it comes OFF the active list.** **Dead-flat premarket = DORMANT, not listed.**
 A dormant name returns only if it **wakes at the open** — reclaims its trigger, **and** its
 group confirms, **and** real volume shows up. Operator rule, called live 2026-08-11.
 Linked memory: `[[feedback-watchlist-premarket-movement-gate]]`.
@@ -78,7 +95,7 @@ column. Group the board explicitly:
 
 | Group | Meaning |
 |---|---|
-| **ACTIVE** | moving, or has a live catalyst. These are tradeable today |
+| **ACTIVE** | passed the RVOL gate (and gap / catalyst). These are tradeable today |
 | **DORMANT** | trigger exists but the name is flat. **Revisit only if it wakes at the open** |
 | **WATCH-ONLY** | earnings movers, off-thesis. **Open-only, no premarket entries** |
 
