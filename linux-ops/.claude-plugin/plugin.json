@@ -1,0 +1,12 @@
+{
+  "name": "linux-ops",
+  "description": "Linux host operations for Fedora-first workstations and servers running Podman. Starts with oom-triage: read a kernel OOM storm, tell the victims from the real memory hog, map it to its Podman container or quadlet, and cap it so it can't take the desktop down again.",
+  "version": "0.1.0",
+  "author": {
+    "name": "davdunc",
+    "url": "https://github.com/davdunc"
+  },
+  "homepage": "https://github.com/davdunc/davdunc-plugins",
+  "repository": "https://github.com/davdunc/davdunc-plugins",
+  "license": "MIT"
+}

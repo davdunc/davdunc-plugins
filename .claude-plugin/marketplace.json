@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "davdunc-plugins",
-  "description": "Personal Claude plugins collection: equities trading (watchlists, trading plans, market data, DAS Trader Pro hotkeys) and life-systems analysis (Thinking in Systems applied to a personal Life OS).",
-  "version": "1.1.0",
+  "description": "Personal Claude plugins collection: equities trading (watchlists, trading plans, market data, DAS Trader Pro hotkeys), life-systems analysis (Thinking in Systems applied to a personal Life OS), and Linux host operations (OOM triage for Fedora + Podman).",
+  "version": "1.2.0",
   "owner": {
     "name": "davdunc",
     "email": "davdunc@gmail.com"
@@ -61,6 +61,18 @@
       "description": "Apply Donella Meadows' Thinking in Systems to a personal Life OS: stocks/flows life mapping, eight system-trap scans, 12-leverage-point goal audits, feedback-loop repair, and Dancing-with-Systems periodic reviews.",
       "source": "./lifesystems",
       "category": "productivity",
+      "version": "0.1.0",
+      "author": {
+        "name": "davdunc",
+        "url": "https://github.com/davdunc"
+      },
+      "homepage": "https://github.com/davdunc/davdunc-plugins"
+    },
+    {
+      "name": "linux-ops",
+      "description": "Linux host operations for Fedora-first workstations and servers running Podman. Starts with oom-triage: read a kernel OOM storm, tell the victims from the real memory hog, map it to its Podman container or quadlet, and cap it so it can't take the desktop down again.",
+      "source": "./linux-ops",
+      "category": "devops",
       "version": "0.1.0",
       "author": {
         "name": "davdunc",
