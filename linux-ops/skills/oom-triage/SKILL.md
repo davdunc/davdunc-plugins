@@ -191,7 +191,11 @@ by minute. Installing it is a change on the host: ask first.
 ```bash
 sudo dnf install -y atop
 CONF=$(ls /etc/sysconfig/atop /etc/default/atop 2>/dev/null | head -1)
-sudo sed -i 's/^LOGINTERVAL=.*/LOGINTERVAL=60/' "$CONF"
+if [ -n "$CONF" ]; then
+  sudo sed -i 's/^LOGINTERVAL=.*/LOGINTERVAL=60/' "$CONF"
+else
+  echo "No atop config in /etc/sysconfig or /etc/default; find it with: rpm -qc atop"
+fi
 sudo systemctl enable atop && sudo systemctl restart atop
 # Daily log rotation is a separate timer that installing atop doesn't enable
 sudo systemctl enable --now atop-rotate.timer
