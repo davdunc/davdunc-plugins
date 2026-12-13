@@ -1,6 +1,6 @@
 # linux-ops
 
-Host operations for Fedora-first Linux machines (also CentOS Stream, AlmaLinux and RHEL) that run workloads in Podman.
+Host operations for Fedora-first Linux machines that run workloads in Podman. Skills check the OS first and discover distro paths from the system, so they also work on CentOS Stream, AlmaLinux, RHEL, Debian and Ubuntu. Linux only.
 
 ## Skills
 

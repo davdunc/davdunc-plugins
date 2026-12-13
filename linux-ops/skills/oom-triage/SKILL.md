@@ -1,12 +1,15 @@
 ---
 name: oom-triage
 description: >-
-  Triage a Linux out-of-memory event on a Fedora (or CentOS, AlmaLinux, RHEL) host running Podman. Reads the kernel OOM-killer lines, separates the victims (small processes killed first because of a high oom_score_adj) from the real memory hog, maps the hog's cgroup to its Podman container or quadlet, explains why systemd-oomd did or didn't act, and caps the container so the next spike is killed inside the container instead of taking the desktop down. Use when the user says the desktop crashed or logged them out, apps vanished, the machine froze, "OOM", "oom-killer", "Out of memory: Killed process", a memory spike, or pastes kernel OOM journal lines.
+  Triage a Linux out-of-memory event on a systemd host running Podman (Fedora first; also CentOS Stream, AlmaLinux, RHEL, Debian, Ubuntu). Linux only: it checks the OS first and stops on FreeBSD or anything else. Reads the kernel OOM-killer lines, separates the victims (small processes killed first because of a high oom_score_adj) from the real memory hog, maps the hog's cgroup to its Podman container or quadlet, explains why systemd-oomd did or didn't act, and caps the container so the next spike is killed inside the container instead of taking the desktop down. Use when the user says the desktop crashed or logged them out, apps vanished, the machine froze, "OOM", "oom-killer", "Out of memory: Killed process", a memory spike, or pastes kernel OOM journal lines.
 argument-hint: "[since, e.g. today | '2026-12-13 00:00' | -b -1]"
 allowed-tools: Bash Read Grep
 ---
 
-# OOM triage (Fedora + Podman)
+# OOM triage (Linux + Podman)
+
+**Linux only.** It relies on journalctl, cgroups v2, systemd and Podman. Step 1 checks
+the OS and stops anywhere else.
 
 Find what actually ate the memory, prove it, and fence it in. The usual story on a
 desktop host: the kernel's global OOM killer picks off a dozen tiny desktop processes
@@ -15,8 +18,8 @@ then does it reach the real hog, often a process in a Podman container.
 
 ## Ground rules
 
-- Steps 1 to 4 only read. Run them freely, or hand them to the user as one paste.
-- Step 5 changes things (container limits, a quadlet file, packages, logging config).
+- Steps 1 to 5 only read. Run them freely, or hand them to the user as one paste.
+- Steps 6 and 7 change things (container limits, a quadlet file, packages, logging config).
   Show the exact change and get the user's yes before applying it, and never stop,
   restart or remove a container or service without that yes.
 - Rootless containers belong to a user. Run `podman` as that user (no `sudo`), or
@@ -24,7 +27,25 @@ then does it reach the real hog, often a process in a Podman container.
 - Time window: use `$ARGUMENTS` if given, else `--since today`. If the host was
   rebooted after the event, use `-b -1` (previous boot) instead of `--since`.
 
-## 1. Confirm it was a kernel OOM, and what kind
+## 1. Check the OS
+
+```bash
+case "$(uname -s)" in
+  Linux)   . /etc/os-release; echo "$ID $VERSION_ID" ;;
+  FreeBSD) freebsd-version -ku ;;
+  *)       uname -sr ;;
+esac
+```
+
+- **Linux:** note the distro ID and carry on. Don't assume distro paths anywhere below;
+  discover them from the system as each step shows.
+- **FreeBSD:** stop. This skill doesn't apply: there's no journalctl, cgroups, Podman or
+  atop. Tell the user that kills show in `/var/log/messages` as
+  `pid … (name), jid …, uid …, was killed: …` (for example `out of swap space`), and that
+  jails are capped with `rctl` (which needs `kern.racct.enable=1` at boot).
+- **Anything else:** report the `uname -sr` output and stop.
+
+## 2. Confirm it was a kernel OOM, and what kind
 
 ```bash
 journalctl -k --since today --no-pager -o short-iso \
@@ -39,10 +60,10 @@ Read the `oom-kill:constraint=` line of each event:
 | `CONSTRAINT_MEMCG` | A cgroup hit its own limit (for example a container's `--memory`). Only that cgroup was touched. This is the outcome you want after the fix. |
 | `task_memcg=` | The cgroup of the process that was killed. This is what maps a kill to a container or app. |
 
-If nothing matches, it wasn't the kernel OOM killer. Check systemd-oomd instead (step 4),
+If nothing matches, it wasn't the kernel OOM killer. Check systemd-oomd instead (step 5),
 and `coredumpctl list --since today` for crashes.
 
-## 2. Separate the victims from the hog
+## 3. Separate the victims from the hog
 
 The kernel scores each process roughly as `(rss + swap + page tables)` plus
 `oom_score_adj × (RAM + swap) / 1000`. An adj of 200 to 300, common for desktop session
@@ -77,7 +98,7 @@ How to call it:
 - If the task dump is missing, `vm.oom_dump_tasks` is off (`sysctl vm.oom_dump_tasks`).
   Fall back to the largest anon-rss in the kill list.
 
-## 3. Map the hog to its container
+## 4. Map the hog to its container
 
 Pull the hog's cgroup from its `oom-kill:constraint` line (`task_memcg=`):
 
@@ -111,33 +132,39 @@ podman events --stream=false --since 24h --filter container="$ID" \
   --format '{{.Time}} {{.Status}} {{.Name}} {{.Image}}'
 ```
 
-## 4. Host state, and why systemd-oomd didn't step in
+## 5. Host state, and why systemd-oomd didn't step in
 
 ```bash
 free -h
 swapon --show
-zramctl
+command -v zramctl >/dev/null && zramctl
 cat /proc/pressure/memory
-systemctl status systemd-oomd --no-pager
-oomctl
-journalctl -u systemd-oomd --since today --no-pager | tail -20
+
+# systemd-oomd isn't running everywhere (Debian ships it off), so check first
+if systemctl is-active --quiet systemd-oomd; then
+  oomctl
+  journalctl -u systemd-oomd --since today --no-pager | tail -20
+else
+  echo "systemd-oomd is not running on this host"
+fi
 ```
 
-systemd-oomd acts only on cgroups that opt in (`ManagedOOMSwap=` or
+If oomd isn't running, nothing but the kernel OOM killer was ever going to act. If it is,
+it acts only on cgroups that opt in (`ManagedOOMSwap=` or
 `ManagedOOMMemoryPressure=`; `oomctl` lists them), and only after swap use passes its
 limit or memory pressure stays above its limit for a sustained period. A spike that
-fills RAM and zram in seconds reaches the kernel OOM killer first, so "oomd did
+fills RAM and swap in seconds reaches the kernel OOM killer first, so "oomd did
 nothing" is normal for a fast runaway. Don't rely on oomd to contain a single
 container. A hard cap does that.
 
-## 5. Fix: cap the container (needs the user's yes)
+## 6. Fix: cap the container (needs the user's yes)
 
 Pick the cap from what the workload legitimately needs plus headroom, not from the
 size it reached while running away. `--memory-swap` equal to `--memory` means no swap
 for the container, so it hits its limit quickly instead of thrashing zram.
 
 First confirm rootless limits will be enforced (the user's systemd instance must have the
-memory controller delegated; Fedora does this by default):
+memory controller delegated; Fedora and most current systemd distros do this by default):
 
 ```bash
 cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers
@@ -156,8 +183,9 @@ MemoryHigh=1536M
 ```
 
 ```bash
+UNIT=PASTE_UNIT_NAME   # e.g. tester.service, from step 4
 systemctl --user daemon-reload
-systemctl --user restart <unit>.service
+systemctl --user restart "$UNIT"
 ```
 
 Because quadlet runs the container inside the unit's cgroup, `MemoryHigh=` under
@@ -166,7 +194,7 @@ Because quadlet runs the container inside the unit's cgroup, `MemoryHigh=` under
 **Ad-hoc `podman run`** (a tester or a one-off):
 
 ```bash
-podman run --memory=2g --memory-swap=2g … <image> …
+podman run --memory=2g --memory-swap=2g [your usual options] IMAGE [command]
 ```
 
 Optional belt-and-braces: `--oom-score-adj=1000` (or the same in `PodmanArgs=`) makes
@@ -176,36 +204,51 @@ Podman can raise this value but not lower it.
 **Verify:**
 
 ```bash
-podman inspect <name> --format 'mem_limit={{.HostConfig.Memory}}'
-podman stats --no-stream <name>
+NAME=PASTE_CONTAINER_NAME
+podman inspect "$NAME" --format 'mem_limit={{.HostConfig.Memory}}'
+podman stats --no-stream "$NAME"
 ```
 
 Next time it runs away, the journal shows `CONSTRAINT_MEMCG` and only the container's
 process is killed. The desktop stays up.
 
-## 6. Optional: keep a record for next time
+## 7. Optional: keep a record for next time
 
 `atop` logs per-process memory every interval, so the next spike can be replayed minute
 by minute. Installing it is a change on the host: ask first.
 
+Install it with the distro's own package manager (on Fedora: `sudo dnf install -y atop`).
+Then find its config file from the system rather than assuming a path: the unit's
+`EnvironmentFile=` first, then the package's own file list.
+
 ```bash
-sudo dnf install -y atop
-CONF=$(ls /etc/sysconfig/atop /etc/default/atop 2>/dev/null | head -1)
+CONF=$(systemctl cat atop 2>/dev/null | sed -n 's/^EnvironmentFile=-\{0,1\}//p' | head -1)
+[ -n "$CONF" ] || CONF=$( { rpm -qc atop 2>/dev/null || dpkg -L atop 2>/dev/null; } \
+  | grep '^/etc/' | xargs -r grep -l '^LOGINTERVAL=' 2>/dev/null | head -1)
+echo "atop config: ${CONF:-not found}"
+
 if [ -n "$CONF" ]; then
   sudo sed -i 's/^LOGINTERVAL=.*/LOGINTERVAL=60/' "$CONF"
-else
-  echo "No atop config in /etc/sysconfig or /etc/default; find it with: rpm -qc atop"
+  sudo systemctl enable atop && sudo systemctl restart atop
 fi
-sudo systemctl enable atop && sudo systemctl restart atop
-# Daily log rotation is a separate timer that installing atop doesn't enable
-sudo systemctl enable --now atop-rotate.timer
-systemctl list-timers atop-rotate.timer
 
-# LOGGENERATIONS in the same config file sets how many days of logs are kept
+# Daily log rotation can be a separate timer that installing atop doesn't enable
+# (true on Fedora). Enable it if the package ships one.
+if systemctl cat atop-rotate.timer >/dev/null 2>&1; then
+  sudo systemctl enable --now atop-rotate.timer
+  systemctl list-timers atop-rotate.timer
+fi
+```
 
-# Replay a day from midnight; press m for the memory view, M to sort by memory,
+If no config file turns up, stop and tell the user rather than guessing a path.
+`LOGGENERATIONS` in the same file sets how many days of logs are kept, and `LOGPATH`
+where they go.
+
+```bash
+# Replay today from midnight; press m for the memory view, M to sort by memory,
 # t / T to step forward / back one interval
-atop -r /var/log/atop/atop_$(date +%Y%m%d) -b 00:00
+LOGPATH=$(sed -n 's/^LOGPATH=//p' "$CONF" | tr -d '"')
+atop -r "${LOGPATH:-/var/log/atop}/atop_$(date +%Y%m%d)" -b 00:00
 ```
 
 ## Report back
