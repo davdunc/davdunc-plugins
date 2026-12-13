@@ -47,6 +47,16 @@ claude plugin install davdunc/davdunc-plugins --path lifesystems
 cp -r lifesystems/skills/lifesystems ~/.claude/skills/LifeSystems
 ```
 
+### [linux-ops](linux-ops/)
+
+**Type:** Claude Code skill (`/oom-triage`)
+
+Host operations for Fedora-first machines running Podman. `oom-triage` reads a kernel OOM storm, tells the small desktop processes that died first from the real memory hog, maps the hog to its Podman container or quadlet, and caps it with `--memory` / `--memory-swap` so the next spike is contained.
+
+```bash
+claude plugin install davdunc/davdunc-plugins --path linux-ops
+```
+
 ## Requirements
 
 - [Claude Code](https://claude.ai/claude-code)
