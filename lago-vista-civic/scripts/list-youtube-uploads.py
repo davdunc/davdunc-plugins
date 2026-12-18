@@ -17,7 +17,8 @@ for example ~/.config/lago-vista-civic/lago-vista.env, or from a Podman secret):
                              and/or @handles (resolved via forHandle)
   LAGO_VISTA_MEETINGS_DIR    archive directory (default ./meetings)
 
-The key is sent only to googleapis.com and is never printed or written anywhere.
+The key is sent only to googleapis.com, in a request header rather than the URL,
+and is never printed or written anywhere.
 Standard library only.
 
 Usage:
@@ -71,8 +72,12 @@ def api_key() -> str:
 
 
 def get(endpoint: str, params: dict, key: str) -> dict:
-    query = urllib.parse.urlencode({**params, "key": key})
-    req = urllib.request.Request(f"{API}/{endpoint}?{query}", headers={"Accept": "application/json"})
+    # The key goes in a header, not the URL, so it stays out of URL logs.
+    query = urllib.parse.urlencode(params)
+    req = urllib.request.Request(
+        f"{API}/{endpoint}?{query}",
+        headers={"Accept": "application/json", "X-goog-api-key": key},
+    )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return json.load(resp)
@@ -149,8 +154,11 @@ def main() -> None:
     found = []
     for channel in channels():
         for vid, published, title in list_uploads(uploads_playlist(channel, key), key):
-            if args.since and published and published < args.since:
-                break  # uploads playlist is newest first
+            if args.since:
+                if not published:
+                    continue  # no date (private or removed video): can't place it, skip
+                if published < args.since:
+                    break  # uploads playlist is newest first
             if vid in seen:
                 continue
             seen.add(vid)
