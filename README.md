@@ -57,6 +57,16 @@ Host operations for Fedora-first machines running Podman. `oom-triage` reads a k
 claude plugin install davdunc/davdunc-plugins --path linux-ops
 ```
 
+### [lago-vista-civic](lago-vista-civic/)
+
+**Type:** Claude Code subagent (`lago-vista-meetings`) + skills (`/extract-wisdom`, `/civic-week`)
+
+A civic feed for the Life OS. Pulls Lago Vista city council and board meetings from the city's Swagit video archive, transcribes them with a local Whisper, runs Fabric's `extract_wisdom`, and summarizes votes, money approved and IT or contract items. `civic-week` turns the past week into a "Civic this week" section for the Friday TELOS review. Optional YouTube Data API v3 listing for other channels, with the key read from an env file or a Podman secret.
+
+```bash
+claude plugin install davdunc/davdunc-plugins --path lago-vista-civic
+```
+
 ## Requirements
 
 - [Claude Code](https://claude.ai/claude-code)

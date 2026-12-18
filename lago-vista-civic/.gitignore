@@ -1,0 +1,6 @@
+# Filled-in settings: keep the real copy outside the repo
+lago-vista.env
+*.env
+!*.env.example
+# A meetings archive created while testing in the repo
+meetings/

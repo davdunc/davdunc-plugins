@@ -1,0 +1,12 @@
+{
+  "name": "lago-vista-civic",
+  "description": "Civic feed for a personal Life OS: a subagent that fetches Lago Vista, Texas city council and board meetings from the city's Swagit archive, transcribes them with local Whisper and summarizes them, a Fabric extract_wisdom step, optional YouTube Data API v3 listing for other channels, and a 'Civic this week' section for the weekly TELOS review.",
+  "version": "0.1.0",
+  "author": {
+    "name": "davdunc",
+    "url": "https://github.com/davdunc"
+  },
+  "homepage": "https://github.com/davdunc/davdunc-plugins",
+  "repository": "https://github.com/davdunc/davdunc-plugins",
+  "license": "MIT"
+}
