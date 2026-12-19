@@ -65,8 +65,9 @@ subject:"Invoice Available" from:(invoicing@aws.com OR aws-receivables-support@e
 `get_message` (`PLAIN_TEXT`) for each email, then:
 
 - **Body has the amount** (accounts that pay by bank debit or card: "We will debit your
-  bank account for $X"): pipe the body to `scripts/parse_invoice.py --body`.
-  `invoice_date` is the email's `date`, in the user's time zone.
+  bank account for $X"): pipe the body to
+  `scripts/parse_invoice.py --body --date YYYY-MM-DD`, where the date is the email's
+  `date` in the user's time zone. The body holds no invoice date of its own.
 - **Body has no amount** (invoiced accounts): download the PDF attachment
   (`download_gmail_attachment`, filename `invoice<ID>.pdf`, `_save_result_to_file: true`),
   put each in its own empty folder, then run:
@@ -76,7 +77,8 @@ subject:"Invoice Available" from:(invoicing@aws.com OR aws-receivables-support@e
   ```
 
   It prints one JSON line per PDF (`invoice_id`, `account_id`, `billing_month`,
-  `invoice_date`, `amount_usd`) and exits 1 if any amount is missing. Install
+  `invoice_date`, `amount_usd`) and exits 1 if any row has a field in `missing`. Insert
+  only rows whose `missing` is empty; report the others to the user. Install
   `poppler-utils` if `pdftotext` is absent.
 
 `billing_month` is the first day of the billing period, usually the month before the

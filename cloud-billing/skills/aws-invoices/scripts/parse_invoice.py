@@ -3,11 +3,12 @@
 
 Usage:
   parse_invoice.py invoice2935024305.pdf [more.pdf ...]   # needs pdftotext (poppler-utils)
-  parse_invoice.py --body < email.txt                     # plain-text email body on stdin
+  parse_invoice.py --body --date 2026-12-01 < email.txt   # email body on stdin, Date header as --date
 
 Each output line is one JSON object:
-  {"invoice_id", "account_id", "billing_month", "invoice_date", "amount_usd", "amount_source"}
-A field the input does not hold is null. Exit status 1 if any input yields no amount.
+  {"invoice_id", "account_id", "billing_month", "invoice_date", "amount_usd", "amount_source", "missing"}
+A field the input does not hold is null and named in "missing". Exit status 1 if any row
+misses a field that aws.invoices requires; 2 on a usage error.
 """
 import json
 import re
@@ -46,7 +47,9 @@ def parse_pdf(path):
     text = subprocess.run(["pdftotext", "-layout", path, "-"],
                           capture_output=True, text=True, check=True).stdout
     inv = re.search(r"Invoice Number:\s+(\d+)", text)
-    acct = re.search(r"\b(\d{12})\b", text)
+    # Anchor on the label. In -layout text the number starts a line a few lines below
+    # "Account number:", with the right-hand column's text in between.
+    acct = re.search(r"Account number:?[^\n]*\n(?:[^\n]*\n){0,4}?\s*(\d{12})\b", text, re.I)
     idate = re.search(r"Invoice Date:\s+(.+)", text)
     total = (re.search(r"Total for this invoice\s+(?:USD|\$)\s*([\d,]+\.\d{2})", text)
              or re.search(r"TOTAL AMOUNT DUE ON .*?(?:USD|\$)\s*([\d,]+\.\d{2})", text))
@@ -61,7 +64,7 @@ def parse_pdf(path):
     }
 
 
-def parse_body(text):
+def parse_body(text, invoice_date=None):
     # The amount is in the body only for accounts that pay by bank debit or card;
     # other accounts' bodies carry no amount, so read their PDF instead.
     amt = (re.search(r"debit your bank account for \$([\d,]+\.\d{2})", text)
@@ -72,20 +75,34 @@ def parse_body(text):
         "invoice_id": inv[1] if inv else None,
         "account_id": acct[1] if acct else None,
         "billing_month": _billing_month(text),
-        "invoice_date": None,  # take it from the email's Date header
+        "invoice_date": invoice_date,  # the email's Date header, passed with --date
         "amount_usd": _money(amt[1]) if amt else None,
         "amount_source": "email_body",
     }
 
 
+REQUIRED = ("invoice_id", "account_id", "billing_month", "invoice_date", "amount_usd")
+
+
 def main(argv):
-    rows = [parse_body(sys.stdin.read())] if argv[:1] == ["--body"] else [parse_pdf(p) for p in argv]
+    if argv[:1] == ["--body"]:
+        if len(argv) != 3 or argv[1] != "--date" or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", argv[2]):
+            print("usage: parse_invoice.py --body --date YYYY-MM-DD < email.txt", file=sys.stderr)
+            return 2
+        rows = [parse_body(sys.stdin.read(), argv[2])]
+    elif any(a.startswith("-") for a in argv):
+        print("unknown option; PDF mode takes only file paths", file=sys.stderr)
+        return 2
+    else:
+        rows = [parse_pdf(p) for p in argv]
     if not rows:
         print(__doc__, file=sys.stderr)
         return 2
     for r in rows:
+        r["missing"] = [k for k in REQUIRED if r[k] is None]
         print(json.dumps(r))
-    return 1 if any(r["amount_usd"] is None for r in rows) else 0
+    # Every field is NOT NULL in aws.invoices: never hand back a row that would fail the insert.
+    return 1 if any(r["missing"] for r in rows) else 0
 
 
 if __name__ == "__main__":
