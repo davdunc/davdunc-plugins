@@ -1,0 +1,12 @@
+{
+  "name": "cloud-billing",
+  "description": "Cloud billing tracking. Starts with aws-invoices: pull AWS invoice emails from Gmail, read each amount from the email or its PDF, and keep accounts and invoices in a private Supabase schema with per-account totals.",
+  "version": "0.1.0",
+  "author": {
+    "name": "davdunc",
+    "url": "https://github.com/davdunc"
+  },
+  "homepage": "https://github.com/davdunc/davdunc-plugins",
+  "repository": "https://github.com/davdunc/davdunc-plugins",
+  "license": "MIT"
+}

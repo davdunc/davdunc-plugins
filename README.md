@@ -57,6 +57,16 @@ Host operations for Fedora-first machines running Podman. `oom-triage` reads a k
 claude plugin install davdunc/davdunc-plugins --path linux-ops
 ```
 
+### [cloud-billing](cloud-billing/)
+
+**Type:** Claude Code skill (`/aws-invoices`)
+
+Keeps AWS accounts and their monthly invoices in a private `aws` schema in Supabase. `aws-invoices` finds the "Invoice Available" emails in Gmail, reads each amount from the email body or the attached PDF, upserts the rows, and reports totals per account, including which addresses each account's invoices go to.
+
+```bash
+claude plugin install davdunc/davdunc-plugins --path cloud-billing
+```
+
 ## Requirements
 
 - [Claude Code](https://claude.ai/claude-code)
