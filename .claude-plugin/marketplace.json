@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "davdunc-plugins",
-  "description": "Personal Claude plugins collection: equities trading (watchlists, trading plans, market data, DAS Trader Pro hotkeys), life-systems analysis (Thinking in Systems applied to a personal Life OS), and Linux host operations (OOM triage for Fedora + Podman).",
-  "version": "1.2.0",
+  "description": "Personal Claude plugins collection: equities trading (watchlists, trading plans, market data, DAS Trader Pro hotkeys), life-systems analysis (Thinking in Systems applied to a personal Life OS), Linux host operations (OOM triage for Fedora + Podman), and cloud billing (AWS invoices tracked in Supabase).",
+  "version": "1.3.0",
   "owner": {
     "name": "davdunc",
     "email": "davdunc@gmail.com"
@@ -73,6 +73,18 @@
       "description": "Linux host operations for Fedora-first workstations and servers running Podman. Starts with oom-triage: read a kernel OOM storm, tell the victims from the real memory hog, map it to its Podman container or quadlet, and cap it so it can't take the desktop down again.",
       "source": "./linux-ops",
       "category": "devops",
+      "version": "0.1.0",
+      "author": {
+        "name": "davdunc",
+        "url": "https://github.com/davdunc"
+      },
+      "homepage": "https://github.com/davdunc/davdunc-plugins"
+    },
+    {
+      "name": "cloud-billing",
+      "description": "Cloud billing tracking. Starts with aws-invoices: pull AWS invoice emails from Gmail, read each amount from the email or its PDF, and keep accounts and invoices in a private Supabase schema with per-account totals.",
+      "source": "./cloud-billing",
+      "category": "productivity",
       "version": "0.1.0",
       "author": {
         "name": "davdunc",
